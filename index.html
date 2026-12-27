@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <title>Today Chat Free · Web</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><img class="brand-logo" src="logo.png" alt=""><div><h1>Today Chat <span>Free</span></h1><p>Tu punto de encuentro</p></div></div>
+      <span id="account-badge" class="badge">WEB · INVITADO</span>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="section-title"><span>CONEXIÓN</span><span class="section-icon">✦</span></div>
+        <form id="room-form">
+          <label for="nickname">Tu nick</label>
+          <input id="nickname" autocomplete="nickname" spellcheck="false" required>
+          <p id="room-choice" class="room-choice" aria-live="polite">Elige una sala de la lista.</p>
+          <button id="join" type="submit" disabled>Entrar a la sala</button>
+          <button id="leave" type="button" class="secondary" hidden>Salir de la sala</button>
+          <button id="nick-open" type="button" class="secondary" disabled>Personalizar mi nick</button>
+          <button id="account-open" type="button" class="secondary" disabled>Iniciar sesión / crear cuenta</button>
+          <button id="sign-out" type="button" class="secondary" hidden>Cerrar sesión</button>
+          <button id="inbox-open" type="button" class="secondary" hidden>Privados</button>
+          <div class="android-download">
+            <a id="android-download" href="https://github.com/SoOx25/today-chat-free-releases/releases/download/1.0.0/Today-Chat-Free.v1.0.7.apk">
+              <img src="logo.png" alt="">
+              <span>Descarga para Android Aqui</span>
+            </a>
+            <p id="android-download-status" role="status">Consultando la versión de Android…</p>
+          </div>
+        </form>
+        <div class="sidebar-note">Conectado con la comunidad de Today Chat Free en Android.</div>
+      </aside>
+
+      <section class="chat" aria-label="Chat de sala">
+        <div class="chat-main">
+        <div id="room-browser" class="room-browser">
+          <div class="browser-header">
+            <p class="eyebrow">COMUNIDAD</p>
+            <h2>Salas disponibles</h2>
+            <p>Selecciona una sala y entra con tu nick para comenzar a conversar.</p>
+            <div class="room-tools">
+              <input id="room-search" type="search" aria-label="Buscar sala" placeholder="Buscar sala">
+              <button id="request-room" class="secondary" type="button">Solicitar sala</button>
+            </div>
+          </div>
+          <div id="room-list" class="room-list" aria-label="Salas disponibles">
+            <p class="room-list-status">Cargando salas…</p>
+          </div>
+        </div>
+        <div class="chat-header room-only" hidden>
+          <div><p class="eyebrow">SALA ACTUAL</p><h2 id="room-name">Elige una sala</h2></div>
+          <button id="room-settings-open" type="button" class="secondary">Ajustes</button>
+          <span id="connection" class="connection"><span class="dot"></span>Desconectado</span>
+        </div>
+        <p id="room-info" class="room-info room-only" hidden>Entra con un nick para comenzar a conversar.</p>
+        <nav id="conversation-tabs" class="conversation-tabs room-only" aria-label="Conversaciones" hidden>
+          <button id="room-tab" type="button" aria-pressed="true">Sala</button>
+          <div id="private-tabs" class="private-tabs"></div>
+        </nav>
+        <div id="messages" class="messages room-only" role="log" aria-live="polite" aria-relevant="additions text" hidden>
+          <div id="empty" class="empty"><span>✦</span><strong>Un buen lugar para conversar</strong><p>Los mensajes aparecerán aquí.</p></div>
+        </div>
+        <div id="private-view" class="private-view" hidden>
+          <p id="private-status" class="private-status" role="status"></p>
+          <div id="private-logs" class="private-logs"></div>
+          <form id="private-form" class="composer private-composer">
+            <input id="private-message" aria-label="Mensaje privado" placeholder="Escribe un mensaje privado…" maxlength="2000" autocomplete="off" required>
+            <button type="submit">Enviar</button>
+          </form>
+        </div>
+        <p id="notice" class="notice" role="status" aria-live="polite"></p>
+        <div id="command-suggestions" class="command-suggestions" hidden></div>
+        <form id="message-form" class="composer room-only" hidden>
+          <div class="emoji-control">
+            <button id="emoji-open" class="emoji-open" type="button" aria-label="Emojis" aria-expanded="false" aria-controls="emoji-panel" disabled>😊</button>
+            <div id="emoji-panel" class="emoji-panel" role="group" aria-label="Elegir emoji" hidden></div>
+          </div>
+          <input id="message" aria-label="Mensaje" placeholder="Escribe un mensaje…" maxlength="2000" autocomplete="off" disabled>
+          <div class="text-color-control">
+            <button id="text-color-open" class="text-color-open" type="button" aria-label="Color del texto" aria-expanded="false" aria-controls="text-color-palette"><span aria-hidden="true">A</span><span class="palette-icon" aria-hidden="true">🎨</span></button>
+            <div id="text-color-palette" class="text-color-palette" role="group" aria-label="Colores del texto" hidden></div>
+          </div>
+          <button id="send" type="submit" disabled>Enviar <span aria-hidden="true">➤</span></button>
+        </form>
+        <p class="footer room-only" hidden>Sé amable. Los mensajes no se guardan en el servidor.</p>
+        </div>
+        <aside class="room-users room-only" aria-label="Usuarios conectados" hidden>
+          <div class="room-users-heading"><strong>Usuarios conectados</strong><span id="room-user-count">0</span></div>
+          <div id="room-user-list" class="user-list">Esperando usuarios conectados.</div>
+        </aside>
+      </section>
+    </div>
+  </main>
+  <dialog id="account-dialog" class="dialog">
+    <div class="dialog-header"><h2>Cuenta</h2><button id="account-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <p class="dialog-help">Inicia sesión para recuperar tu nick, sus colores y tus cargos.</p>
+    <form id="login-form" class="dialog-form">
+      <label for="login-email">Correo electrónico</label>
+      <input id="login-email" type="email" autocomplete="email" required>
+      <label for="login-password">Contraseña</label>
+      <input id="login-password" type="password" autocomplete="current-password" required>
+      <button type="submit">Iniciar sesión</button>
+    </form>
+    <details>
+      <summary>Crear cuenta y guardar mi nick</summary>
+      <form id="register-form" class="dialog-form">
+        <div id="register-credentials" class="dialog-form">
+          <label for="register-email">Correo electrónico</label>
+          <input id="register-email" type="email" autocomplete="email" required>
+          <label for="register-password">Contraseña (mínimo 6 caracteres)</label>
+          <input id="register-password" type="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <label for="birth-date">Fecha de nacimiento</label>
+        <input id="birth-date" type="date" required>
+        <button type="submit">Crear cuenta y guardar</button>
+      </form>
+    </details>
+    <p id="account-error" class="dialog-error" role="alert"></p>
+  </dialog>
+  <dialog id="nick-dialog" class="dialog">
+    <div class="dialog-header"><h2 id="nick-editor-title">Personaliza tu nick</h2><button id="nick-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <form id="nick-form" class="dialog-form">
+      <label for="nick-text">Nick</label>
+      <input id="nick-text" autocomplete="off" required>
+      <p class="dialog-help">Selecciona una letra o «Todas» para cambiar su formato.</p>
+      <div id="nick-preview" class="nick-preview" aria-label="Vista previa del nick"></div>
+      <div id="nick-segments" class="nick-segments" aria-label="Letras del nick"></div>
+      <div class="nick-format">
+        <label>Color de texto <input id="nick-fg" type="color" value="#000000"></label>
+        <label><input id="nick-use-bg" type="checkbox"> Color de fondo <input id="nick-bg" type="color" value="#ffffff"></label>
+        <label><input id="nick-bold" type="checkbox"> Negrita</label>
+        <label><input id="nick-italic" type="checkbox"> Cursiva</label>
+        <label><input id="nick-underline" type="checkbox"> Subrayado</label>
+        <label><input id="nick-strike" type="checkbox"> Tachado</label>
+      </div>
+      <p id="nick-error" class="dialog-error" role="alert"></p>
+      <button type="submit">Guardar nick</button>
+    </form>
+  </dialog>
+  <dialog id="users-dialog" class="dialog">
+    <div class="dialog-header"><h2>Usuarios conectados</h2><button id="users-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <div id="user-list" class="user-list"></div>
+    <p id="users-error" class="dialog-error" role="alert"></p>
+  </dialog>
+  <dialog id="user-actions-dialog" class="dialog">
+    <div class="dialog-header"><h2 id="user-actions-title">Usuario</h2><button id="user-actions-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <div id="user-actions-list" class="user-list"></div>
+    <p id="user-actions-error" class="dialog-error" role="alert"></p>
+  </dialog>
+  <dialog id="inbox-dialog" class="dialog">
+    <div class="dialog-header"><h2>Mensajes privados</h2><button id="inbox-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <p class="dialog-help">Para responder, ambos deben estar conectados en la misma sala.</p>
+    <p id="inbox-error" class="dialog-error" role="alert"></p>
+    <div id="inbox-list" class="user-list"></div>
+  </dialog>
+  <dialog id="room-settings-dialog" class="dialog">
+    <div class="dialog-header"><h2>Ajustes de sala</h2><button id="room-settings-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <div id="room-settings-list" class="user-list"></div>
+    <p id="room-settings-error" class="dialog-error" role="alert"></p>
+  </dialog>
+</body>
+</html>
