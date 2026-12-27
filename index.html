@@ -78,9 +78,14 @@
           </div>
         </div>
         <div class="chat-header room-only" hidden>
-          <div><p class="eyebrow">SALA ACTUAL</p><h2 id="room-name">Elige una sala</h2></div>
+          <div class="room-heading">
+            <div class="room-heading-meta">
+              <p class="eyebrow">SALA ACTUAL</p>
+              <span id="connection" class="connection"><span class="dot"></span>Desconectado</span>
+            </div>
+            <h2 id="room-name">Elige una sala</h2>
+          </div>
           <button id="room-settings-open" type="button" class="secondary">Ajustes</button>
-          <span id="connection" class="connection"><span class="dot"></span>Desconectado</span>
         </div>
         <p id="room-info" class="room-info room-only" hidden>Entra con un nick para comenzar a conversar.</p>
         <nav id="conversation-tabs" class="conversation-tabs room-only" aria-label="Conversaciones" hidden>
