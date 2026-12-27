@@ -54,5 +54,10 @@ framework **Other**, sin comando de compilación. El sitio es estático y no
 requiere ejecutar un servidor propio. La URL publicada requiere acceso al CDN
 de Supabase y al proyecto Supabase configurado.
 
+Si cambia el dominio público, actualiza la URL canónica y los metadatos de
+`index.html`, así como las URL de `robots.txt` y `sitemap.xml`. Después de
+publicar, puedes enviar el sitemap en Google Search Console; la indexación no
+es inmediata ni está garantizada.
+
 Para probar localmente, sirve la carpeta con cualquier servidor HTTP estático.
 No abras `index.html` directamente con `file://`.
