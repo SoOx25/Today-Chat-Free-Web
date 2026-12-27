@@ -34,7 +34,8 @@ del texto de los mensajes públicos entre colores legibles sobre blanco; no
 cambia el estilo del nick. El botón de emoji situado a la izquierda del campo
 inserta emojis en el mensaje. Las acciones de moderación notificadas aparecen
 en el chat. Los privados se abren en pestañas bajo la bienvenida: **Sala**
-vuelve al chat público y la **X** cierra una conversación. Las pestañas indican
+vuelve al chat público y la **X** cierra una conversación. Solo aparecen mientras
+hay conversaciones privadas abiertas. Las pestañas indican
 mensajes sin leer. Los privados solo se entregan a destinatarios conectados;
 para responder deben estar en la misma sala.
 

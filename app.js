@@ -25,14 +25,14 @@
     roomUserList: $('room-user-list'), roomUserCount: $('room-user-count'),
     userActionsDialog: $('user-actions-dialog'), userActionsTitle: $('user-actions-title'),
     userActionsList: $('user-actions-list'), userActionsClose: $('user-actions-close'), userActionsError: $('user-actions-error'),
-    roomTab: $('room-tab'), privateTabs: $('private-tabs'), privateView: $('private-view'),
+    conversationTabs: $('conversation-tabs'), roomTab: $('room-tab'), privateTabs: $('private-tabs'), privateView: $('private-view'),
     privateStatus: $('private-status'), privateLogs: $('private-logs'),
     privateForm: $('private-form'), privateMessage: $('private-message'),
     inboxOpen: $('inbox-open'), inboxDialog: $('inbox-dialog'), inboxClose: $('inbox-close'), inboxList: $('inbox-list'), inboxError: $('inbox-error'),
     roomSettingsOpen: $('room-settings-open'), roomSettingsDialog: $('room-settings-dialog'),
     roomSettingsClose: $('room-settings-close'), roomSettingsList: $('room-settings-list'),
     roomSettingsError: $('room-settings-error'),
-    roomInfo: $('room-info'), connection: $('connection'), messages: $('messages'),
+    roomInfo: $('room-info'), connections: document.querySelectorAll('.connection'), messages: $('messages'),
     empty: $('empty'), notice: $('notice'), messageForm: $('message-form'),
     message: $('message'), send: $('send'), suggestions: $('command-suggestions'),
     emojiOpen: $('emoji-open'), emojiPanel: $('emoji-panel'),
@@ -162,6 +162,7 @@
     ui.inboxOpen.textContent = unread ? `Privados (${unread})` : 'Privados';
     ui.roomBrowser.hidden = inRoom;
     ui.roomOnly.forEach(element => { element.hidden = !inRoom; });
+    ui.conversationTabs.hidden = !inRoom || state.privateTabs.size === 0;
     ui.messages.hidden = !inRoom || !!state.privateTarget;
     ui.messageForm.hidden = !inRoom || !!state.privateTarget;
     ui.privateView.hidden = !inRoom || !state.privateTarget;
@@ -183,8 +184,10 @@
       ui.emojiPanel.hidden = true;
       ui.emojiOpen.setAttribute('aria-expanded', 'false');
     }
-    ui.connection.classList.toggle('online', state.connected);
-    ui.connection.lastChild.textContent = state.connected ? 'En línea' : 'Desconectado';
+    ui.connections.forEach(connection => {
+      connection.classList.toggle('online', state.connected);
+      connection.lastElementChild.textContent = state.connected ? 'En línea' : 'Desconectado';
+    });
     updateSuggestions();
   }
 
