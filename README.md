@@ -1,7 +1,7 @@
 # Today Chat Free web
 
 Sitio estático para entrar como invitado o con una cuenta a las salas aprobadas.
-Selecciona una sala en la lista y pulsa **Entrar a la sala**. Usa el mismo
+Pulsa una sala de la lista para entrar directamente. Usa el mismo
 Supabase y los canales privados `room:<id>` de Android. Los mensajes se muestran
 al instante y se envían en segundo plano mediante la función existente
 `realtime-send`, que comprueba permisos y los retransmite a la sala. El backend
@@ -24,6 +24,11 @@ Dentro de una sala, **Ajustes** reúne usuarios conectados, comandos y opciones
 de moderación según los permisos del servidor. Al pulsar un usuario se muestran
 las acciones disponibles para su cargo. La lista también aparece al lado del
 chat en pantallas amplias; en pantallas estrechas se consulta desde Ajustes.
+**Salir de la sala** aparece encima de la lista de usuarios, también en Ajustes
+en pantallas estrechas. Al recargar la misma pestaña se recuperan la sesión y la
+sala si siguen disponibles y la membresía continúa habilitada. Si no se puede
+recuperar, se muestra un aviso y puedes volver a elegir una sala.
+En móviles, los controles de cuenta y nick quedan debajo del chat.
 El botón **A** permite elegir el color
 del texto de los mensajes públicos entre colores legibles sobre blanco; no
 cambia el estilo del nick. El botón de emoji situado a la izquierda del campo
@@ -37,8 +42,9 @@ El color del texto se comparte con otros clientes web. Android requiere una
 versión de la aplicación compatible para mostrarlo; las versiones anteriores
 siguen mostrando el mensaje sin ese color.
 
-Usa **Salir de la sala** para eliminar el perfil y la sesión de invitado. Si se
-cierra la pestaña sin salir, el servidor puede conservar esa sesión temporal.
+Usa **Salir de la sala** para eliminar el perfil y la sesión de invitado y dejar
+de restaurar la sala al recargar. Si se cierra la pestaña sin salir, el servidor
+puede conservar esa sesión temporal.
 Los mensajes no se guardan en el servidor: el navegador conserva hasta 50
 mensajes locales por conversación y usuario. Borrar los datos del navegador
 elimina ese historial.

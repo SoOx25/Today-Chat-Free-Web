@@ -43,8 +43,6 @@
           <label for="nickname">Tu nick</label>
           <input id="nickname" autocomplete="nickname" spellcheck="false" required>
           <p id="room-choice" class="room-choice" aria-live="polite">Elige una sala de la lista.</p>
-          <button id="join" type="submit" disabled>Entrar a la sala</button>
-          <button id="leave" type="button" class="secondary" hidden>Salir de la sala</button>
           <button id="nick-open" type="button" class="secondary" disabled>Personalizar mi nick</button>
           <button id="account-open" type="button" class="secondary" disabled>Iniciar sesión / crear cuenta</button>
           <button id="sign-out" type="button" class="secondary" hidden>Cerrar sesión</button>
@@ -120,6 +118,7 @@
         <p class="footer room-only" hidden>Sé amable. Los mensajes no se guardan en el servidor.</p>
         </div>
         <aside class="room-users room-only" aria-label="Usuarios conectados" hidden>
+          <button type="button" class="secondary leave-room">Salir de la sala</button>
           <div class="room-users-heading"><strong>Usuarios conectados</strong><span id="room-user-count">0</span></div>
           <div id="room-user-list" class="user-list">Esperando usuarios conectados.</div>
         </aside>
@@ -174,6 +173,7 @@
   </dialog>
   <dialog id="users-dialog" class="dialog">
     <div class="dialog-header"><h2>Usuarios conectados</h2><button id="users-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
+    <button type="button" class="secondary leave-room">Salir de la sala</button>
     <div id="user-list" class="user-list"></div>
     <p id="users-error" class="dialog-error" role="alert"></p>
   </dialog>

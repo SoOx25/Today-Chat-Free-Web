@@ -7,7 +7,7 @@
     roomBrowser: $('room-browser'), roomList: $('room-list'), roomChoice: $('room-choice'),
     roomSearch: $('room-search'), requestRoom: $('request-room'), accountBadge: $('account-badge'),
     roomOnly: document.querySelectorAll('.room-only'),
-    join: $('join'), leave: $('leave'), roomName: $('room-name'),
+    leaveButtons: document.querySelectorAll('.leave-room'), roomName: $('room-name'),
     nickOpen: $('nick-open'), accountOpen: $('account-open'), signOut: $('sign-out'),
     androidDownload: $('android-download'), androidDownloadStatus: $('android-download-status'),
     accountDialog: $('account-dialog'), accountClose: $('account-close'),
@@ -52,6 +52,7 @@
   let downloadVersion = '1.0.7';
   let checkingDownload = false;
   const authStorageKey = 'today-chat-web-auth';
+  const roomStorageKey = 'today-chat-web-room';
   const authStorage = {
     getItem(key) { return sessionStorage.getItem(key) ?? localStorage.getItem(key); },
     setItem(key, value) {
@@ -145,9 +146,10 @@
 
   function updateControls() {
     const inRoom = !!state.roomId;
-    ui.join.hidden = inRoom;
-    ui.leave.hidden = !inRoom;
-    ui.leave.disabled = state.busy;
+    const enteringRoom = inRoom && !document.body.classList.contains('in-room');
+    document.body.classList.toggle('in-room', inRoom);
+    if (enteringRoom) window.scrollTo(0, 0);
+    ui.leaveButtons.forEach(button => { button.disabled = state.busy || !inRoom; });
     ui.nick.disabled = state.busy || inRoom || !!state.profile;
     ui.nickOpen.disabled = state.busy || !state.user;
     ui.accountOpen.disabled = state.busy || !state.user;
@@ -173,7 +175,6 @@
     });
     ui.requestRoom.disabled = state.busy || !state.profile;
     ui.requestRoom.title = state.profile ? '' : 'Inicia sesión con una cuenta para solicitar una sala.';
-    ui.join.disabled = state.busy || inRoom || !state.user || !state.selectedRoom;
     const canSend = inRoom && state.connected && !state.busy && !state.commandBusy && !state.member?.is_muted;
     ui.message.disabled = !canSend;
     ui.send.disabled = !canSend;
@@ -552,9 +553,26 @@
     if (error) throw error;
     if (data?.is_banned_global) throw new Error('Tu perfil está bloqueado globalmente.');
     state.profile = data && !data.is_temporary ? data : null;
-    if (state.profile) {
-      state.nickStyle = state.profile.nick_style_json;
-      ui.nick.value = state.profile.nick_display;
+    if (data) {
+      state.nickStyle = data.nick_style_json;
+      ui.nick.value = data.nick_display;
+    }
+  }
+
+  function clearSavedRoom() {
+    try { sessionStorage.removeItem(roomStorageKey); }
+    catch (error) {
+      console.warn('No se pudo borrar la sala guardada.', error);
+      notice('No se pudo borrar la sala guardada en este navegador.');
+    }
+  }
+
+  function saveRoom() {
+    try {
+      sessionStorage.setItem(roomStorageKey, JSON.stringify({ roomId: state.roomId, userId: state.user.id }));
+    } catch (error) {
+      console.warn('No se pudo guardar la sala.', error);
+      notice('No se pudo guardar la sala para recuperarla al recargar.');
     }
   }
 
@@ -614,6 +632,7 @@
         const leave = await state.client.rpc('leave_room', { p_room_id: state.roomId });
         if (leave.error) throw leave.error;
       }
+      clearSavedRoom();
       state.roomId = null;
       state.roomDeleted = false;
       state.member = null;
@@ -710,6 +729,7 @@
       }
       const { error } = await state.client.auth.signOut();
       if (error) throw error;
+      clearSavedRoom();
       state.roomId = null;
       state.roomDeleted = false;
       state.member = null;
@@ -790,8 +810,9 @@
       viewport.append(track);
       button.append(heading, viewport);
       button.addEventListener('click', () => {
+        if (state.busy || state.roomId || !state.user) return;
         state.selectedRoom = room;
-        updateControls();
+        void enterRoom();
       });
       const pin = document.createElement('button');
       pin.type = 'button';
@@ -1356,6 +1377,7 @@
     if (actor && descriptions[event.action]) showSystemMessage(`<${actor}> ${descriptions[event.action]}`);
     if (event.action === 'delete_room' || (target === state.user.id && ['kick', 'ban', 'global_ban'].includes(event.action))) {
       if (event.action === 'delete_room') state.roomDeleted = true;
+      clearSavedRoom();
       state.connected = false;
       notice('Ya no puedes permanecer en esta sala. Pulsa «Salir de la sala».');
       updateControls();
@@ -1465,8 +1487,57 @@
     });
   }
 
-  async function enterRoom(event) {
-    event.preventDefault();
+  function openRoom(room, members) {
+    const member = members.find(item => item.id === state.user.id);
+    if (!member) throw new Error('No se encontró tu perfil en la sala.');
+    state.roomId = room.id;
+    state.roomDeleted = false;
+    state.selectedRoom = { ...state.selectedRoom, ...room };
+    state.members = members;
+    state.member = member;
+    ui.roomName.textContent = room.name;
+    ui.roomInfo.textContent = [room.welcome_message, room.rules_text].filter(Boolean).join(' · ') || 'Bienvenido a la sala.';
+    clearMessages();
+    loadRoomHistory(`room:${room.id}`);
+    connectRoom(member, room.id);
+    connectInbox();
+    trackLobbyPresence();
+    saveRoom();
+  }
+
+  async function restoreRoom() {
+    let saved;
+    try {
+      const value = sessionStorage.getItem(roomStorageKey);
+      if (!value) return;
+      saved = JSON.parse(value);
+    } catch (error) {
+      console.warn('No se pudo leer la sala guardada.', error);
+      notice('No se pudo recuperar la sala guardada.');
+      return;
+    }
+    if (!saved || typeof saved.roomId !== 'string' || saved.userId !== state.user.id) {
+      clearSavedRoom();
+      notice('La sesión anterior terminó. Selecciona una sala para entrar.');
+      return;
+    }
+    const room = state.rooms.find(item => item.id === saved.roomId);
+    if (!room) {
+      clearSavedRoom();
+      notice('La sala anterior ya no está disponible.');
+      return;
+    }
+    try {
+      const roster = await state.client.rpc('get_room_members', { p_room_id: room.id });
+      if (roster.error) throw roster.error;
+      openRoom(room, roster.data);
+      ui.messages.scrollTop = ui.messages.scrollHeight;
+    } catch (error) {
+      notice(`No se pudo recuperar la sala: ${describeError(error)} Selecciona una sala para intentarlo de nuevo.`);
+    }
+  }
+
+  async function enterRoom() {
     if (state.busy || state.roomId || !state.user) return;
     const nick = ui.nick.value;
     if (!validNick(nick)) {
@@ -1514,16 +1585,8 @@
       }
       const roster = await state.client.rpc('get_room_members', { p_room_id: roomId });
       if (roster.error) throw roster.error;
-      state.member = roster.data.find(item => item.id === state.user.id);
-      if (!state.member) throw new Error('No se encontró tu perfil en la sala.');
       ui.nick.value = savedNick;
-      ui.roomName.textContent = room.name;
-      ui.roomInfo.textContent = [room.welcome_message, room.rules_text].filter(Boolean).join(' · ') || 'Bienvenido a la sala.';
-      clearMessages();
-      loadRoomHistory(`room:${roomId}`);
-      connectRoom(state.member, roomId);
-      connectInbox();
-      trackLobbyPresence();
+      openRoom(room, roster.data);
     } catch (error) {
       notice(`No se pudo entrar: ${describeError(error)}${state.roomId ? ' Pulsa «Salir de la sala» para limpiar la sesión.' : ''}`);
     } finally {
@@ -1564,6 +1627,7 @@
         const { error } = await state.client.rpc('leave_room', { p_room_id: state.roomId });
         if (error) throw error;
       }
+      clearSavedRoom();
       state.roomId = null;
       state.roomDeleted = false;
       state.member = null;
@@ -1643,20 +1707,18 @@
       window.setInterval(updateAndroidDownload, 5 * 60 * 1000);
       const { data, error } = await state.client.auth.getSession();
       if (error) throw error;
-      if (data.session?.user.is_anonymous) {
-        await cleanupGuest();
-        await createGuest();
-      } else if (data.session) {
+      if (data.session) {
         state.user = data.session.user;
         await state.client.realtime.setAuth(data.session.access_token);
         await loadProfile();
-        if (!state.profile) notice('Completa tu perfil desde Cuenta para conservar el nick.');
+        if (!state.user.is_anonymous && !state.profile) notice('Completa tu perfil desde Cuenta para conservar el nick.');
       } else {
         await createGuest();
       }
       connectLobby();
       if (state.profile) connectInbox();
       await loadRooms();
+      await restoreRoom();
     } catch (error) {
       if (!state.client) ui.androidDownloadStatus.textContent = `No se pudo comprobar la versión. Enlace disponible: ${downloadVersion}.`;
       showRoomLoadError();
@@ -1670,8 +1732,8 @@
   ui.nick.value = `Anon${Math.floor(10000 + Math.random() * 90000)}`;
   state.busy = true;
   updateControls();
-  ui.roomForm.addEventListener('submit', event => { void enterRoom(event); });
-  ui.leave.addEventListener('click', () => { void leaveRoom(); });
+  ui.roomForm.addEventListener('submit', event => { event.preventDefault(); });
+  ui.leaveButtons.forEach(button => button.addEventListener('click', () => { void leaveRoom(); }));
   ui.nick.addEventListener('input', () => { state.nickStyle = null; });
   ui.roomSearch.addEventListener('input', renderRooms);
   ui.requestRoom.addEventListener('click', () => { void requestRoom(); });
