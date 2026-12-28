@@ -74,6 +74,7 @@
   let checkingDownload = false;
   const authStorageKey = 'today-chat-web-auth';
   const roomStorageKey = 'today-chat-web-room';
+  window.installGuestPageCleanup(authStorageKey, roomStorageKey);
   const authStorage = {
     getItem(key) { return sessionStorage.getItem(key) ?? localStorage.getItem(key); },
     setItem(key, value) {

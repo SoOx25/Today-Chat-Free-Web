@@ -29,9 +29,9 @@ de moderación según los permisos del servidor. Al pulsar un usuario se muestra
 las acciones disponibles para su cargo. La lista también aparece al lado del
 chat en pantallas amplias; en pantallas estrechas se consulta desde Ajustes.
 **Salir de la sala** aparece encima de la lista de usuarios, también en Ajustes
-en pantallas estrechas. Al recargar la misma pestaña se recuperan la sesión y la
-sala si siguen disponibles y la membresía continúa habilitada. Si no se puede
-recuperar, se muestra un aviso y puedes volver a elegir una sala.
+en pantallas estrechas. Al recargar, las cuentas registradas pueden recuperar la
+sala si sigue disponible y la membresía continúa habilitada. Los invitados
+reciben una nueva identidad y vuelven a la lista de salas.
 En móviles, los controles de cuenta y nick quedan debajo del chat.
 El botón **A** permite elegir el color
 del texto de los mensajes públicos entre colores legibles sobre blanco; no
@@ -47,9 +47,12 @@ El color del texto se comparte con otros clientes web. Android requiere una
 versión de la aplicación compatible para mostrarlo; las versiones anteriores
 siguen mostrando el mensaje sin ese color.
 
-Usa **Salir de la sala** para eliminar el perfil y la sesión de invitado y dejar
-de restaurar la sala al recargar. Si se cierra la pestaña sin salir, el servidor
-puede conservar esa sesión temporal.
+Al salir de una sala se elimina el usuario invitado y se crea otro para seguir
+navegando. Al cerrar o recargar la página se borra la sesión local del invitado
+y se solicita a `cleanup-guest` que elimine su usuario de Supabase. Esta solicitud
+es de mejor esfuerzo: el navegador o una interrupción de red pueden impedir que
+llegue al servidor, por lo que algún usuario temporal podría permanecer allí.
+Las cuentas registradas no se eliminan ni se cierran con este procedimiento.
 Los mensajes no se guardan en el servidor: el navegador conserva hasta 50
 mensajes locales por conversación y usuario. Borrar los datos del navegador
 elimina ese historial.
@@ -71,4 +74,6 @@ publicar, puedes enviar el sitemap en Google Search Console; la indexación no
 es inmediata ni está garantizada.
 
 Para probar localmente, sirve la carpeta con cualquier servidor HTTP estático.
-No abras `index.html` directamente con `file://`.
+No abras `index.html` directamente con `file://`. Las pruebas de limpieza de
+invitados se ejecutan con `node --test tests\guest-session.test.cjs` desde
+esta carpeta.
