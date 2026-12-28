@@ -153,14 +153,34 @@ button:hover:not(:disabled) { background: #e45d9b; }
 .dialog details { margin-top: 18px; color: #e8a4c5; }
 .dialog summary { cursor: pointer; }
 .dialog-error { color: #ffacb3; font-size: 12px; overflow-wrap: anywhere; }
-.nick-preview { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 10px; color: #000; background: #e9e9f2; border-radius: 8px; overflow-wrap: anywhere; }
-.nick-segments { display: flex; gap: 5px; overflow-x: auto; padding: 3px; }
-.nick-segments button { flex: none; min-height: 34px; padding: 5px 9px; background: #303544; }
-.nick-segments button[aria-pressed="true"] { outline: 2px solid #ed8ab8; }
-.nick-format { display: flex; flex-wrap: wrap; gap: 12px; }
-.nick-format label { display: flex; align-items: center; gap: 5px; }
-.nick-format input[type="checkbox"] { width: 16px; height: 16px; }
-.nick-format input[type="color"] { width: 35px; height: 30px; padding: 2px; }
+.nick-dialog { width: min(620px, calc(100% - 24px)); background: #0d0a1e; }
+.nick-dialog .dialog-form { gap: 12px; }
+.nick-preview { min-height: 65px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 14px; color: #000; background: #757575; border-radius: 10px; font-size: 22px; overflow-wrap: anywhere; }
+.nick-preview span { max-width: 100%; white-space: pre-wrap; }
+.nick-hint { color: #b7b1ca; font-size: 12px; }
+.nick-segments, .nick-tabs, .nick-categories { display: flex; gap: 6px; overflow-x: auto; padding: 3px; }
+.nick-segments button, .nick-symbol { flex: none; min-width: 40px; min-height: 42px; padding: 6px; color: #fff; background: #201b36; border: 1px solid #8c8299; border-radius: 7px; font-size: 21px; }
+.nick-segments button:not(:first-child) { background: #757575; }
+.nick-segments button:first-child { font-size: 13px; }
+.nick-segments button[aria-pressed="true"], .nick-categories button[aria-pressed="true"], .nick-swatch[aria-pressed="true"] { outline: 3px solid #db2777; outline-offset: -3px; }
+.nick-tabs { gap: 0; padding: 0; border: 1px solid #8c8299; border-radius: 8px; }
+.nick-tabs button { flex: 0 0 72px; min-height: 64px; display: grid; place-content: center; gap: 2px; padding: 5px 2px; background: transparent; border-right: 1px solid #8c8299; border-radius: 0; font-size: 10px; }
+.nick-tabs button[aria-pressed="true"] { background: #76265a; }
+.nick-tab-icon { font-size: 24px; line-height: 1; }
+.nick-options { display: grid; gap: 10px; }
+.nick-option-title { color: #fff; font-weight: 700; }
+.nick-color-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.nick-swatch { width: 100%; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border: 1px solid #8c8299; border-radius: 0; }
+.nick-hex { display: flex; gap: 8px; }
+.nick-hex input { flex: 1; text-transform: uppercase; }
+.nick-options button:not(.nick-swatch), .nick-example { background: #201b36; }
+.nick-hex button, .nick-clear, .nick-categories button { flex: none; padding: 8px 10px; border: 1px solid #8c8299; font-size: 12px; }
+.nick-format-grid, .nick-symbol-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.nick-format-sample { min-width: 68px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-bottom: 2px solid transparent; border-radius: 0; }
+.nick-format-sample[aria-pressed="true"] { border-color: #db2777; }
+.nick-format-letters { font-size: 24px; }
+.nick-format-label { font-size: 10px; }
+.nick-example { justify-self: start; padding: 4px 0; min-height: 0; color: #f472b6; }
 .user-list { display: grid; gap: 8px; margin-top: 16px; }
 .user-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; background: #222632; border-radius: 8px; }
 .user-row-name { flex: 1 1 100%; overflow-wrap: anywhere; }

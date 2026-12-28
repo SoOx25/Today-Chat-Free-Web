@@ -16,10 +16,9 @@
     registerPassword: $('register-password'), registerCredentials: $('register-credentials'),
     birthDate: $('birth-date'), accountError: $('account-error'),
     nickDialog: $('nick-dialog'), nickClose: $('nick-close'), nickForm: $('nick-form'), nickEditorTitle: $('nick-editor-title'),
-    nickText: $('nick-text'), nickPreview: $('nick-preview'), nickSegments: $('nick-segments'),
-    nickFg: $('nick-fg'), nickBg: $('nick-bg'), nickUseBg: $('nick-use-bg'),
-    nickBold: $('nick-bold'), nickItalic: $('nick-italic'),
-    nickUnderline: $('nick-underline'), nickStrike: $('nick-strike'), nickError: $('nick-error'),
+    nickText: $('nick-text'), nickTextLabel: $('nick-text-label'), nickPreview: $('nick-preview'),
+    nickCount: $('nick-count'), nickSegments: $('nick-segments'), nickTabs: $('nick-tabs'),
+    nickOptions: $('nick-options'), nickExample: $('nick-example'), nickSave: $('nick-save'), nickError: $('nick-error'),
     usersDialog: $('users-dialog'), usersClose: $('users-close'),
     userList: $('user-list'), usersError: $('users-error'),
     roomUserList: $('room-user-list'), roomUserCount: $('room-user-count'),
@@ -42,8 +41,30 @@
     client: null, user: null, profile: null, member: null, members: [], roomId: null, roomDeleted: false, selectedRoom: null, channel: null,
     lobby: null, inbox: null, onlineUsers: null, privateTarget: null, privateTabs: new Map(), pendingPrivate: new Map(),
     rooms: [], pinnedRooms: new Set(), pinBusy: false, roomCounts: null, connected: false, busy: false, commandBusy: false, messages: new Map(), sequence: 0,
-    nickStyle: null, editorSegments: [], editorSelection: 'all', editorKind: 'nick', textColor: '#000000',
+    nickStyle: null, editorSegments: [], editorSelection: null, editorKind: 'nick', editorTab: 'fg',
+    editorAlphabet: 'Negrita', editorCategory: 'Estrellas', editorHex: '', editorCursor: { start: 0, end: 0 }, textColor: '#000000',
   };
+  const { editorColors, editorAlphabets, symbolCategories, editorEmojis } = window.TodayChatEditorOptions;
+  const editorTabs = [
+    { id: 'format', icon: 'B', label: 'Formato' },
+    { id: 'fg', icon: 'T', label: 'Color texto' },
+    { id: 'bg', icon: 'F', label: 'Color fondo' },
+    { id: 'letters', icon: '§', label: 'Texto especial' },
+    { id: 'symbols', icon: '✦', label: 'Símbolos' },
+    { id: 'emojis', icon: '😊', label: 'Emojis' },
+  ];
+  const plainFormat = { bold: false, italic: false, underline: false, strike: false };
+  const editorFormats = [
+    { label: 'Normal', value: plainFormat },
+    { label: 'Negrita', value: { ...plainFormat, bold: true }, toggle: 'bold' },
+    { label: 'Cursiva', value: { ...plainFormat, italic: true }, toggle: 'italic' },
+    { label: 'Subrayado', value: { ...plainFormat, underline: true }, toggle: 'underline' },
+    { label: 'Tachado', value: { ...plainFormat, strike: true }, toggle: 'strike' },
+    { label: 'Negrita cursiva', value: { ...plainFormat, bold: true, italic: true } },
+    { label: 'Negrita subrayada', value: { ...plainFormat, bold: true, underline: true } },
+    { label: 'Cursiva subrayada', value: { ...plainFormat, italic: true, underline: true } },
+    { label: 'Subrayado y tachado', value: { ...plainFormat, underline: true, strike: true } },
+  ];
   const textColors = [
     ['Negro', '#000000'], ['Rojo', '#b91c1c'], ['Azul', '#1d4ed8'], ['Verde', '#166534'],
     ['Morado', '#7e22ce'], ['Marrón', '#92400e'], ['Rosa', '#be185d'], ['Gris', '#475569'],
@@ -256,37 +277,182 @@
     }));
   }
 
+  function editorButton(label, className, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function renderNickOptions() {
+    const panel = ui.nickOptions;
+    const selected = state.editorSegments[state.editorSelection === 'all' ? 0 : state.editorSelection];
+    panel.replaceChildren();
+    if (state.editorTab === 'format') {
+      const grid = document.createElement('div');
+      grid.className = 'nick-format-grid';
+      for (const option of editorFormats) {
+        const active = selected && (option.toggle ? selected[option.toggle]
+          : Object.keys(option.value).every(key => selected[key] === option.value[key]));
+        const button = editorButton('', 'nick-format-sample', () => updateNickFormat(option.toggle
+          ? { [option.toggle]: !selected?.[option.toggle] } : option.value));
+        button.setAttribute('aria-label', option.label);
+        button.setAttribute('aria-pressed', String(!!active));
+        const sample = document.createElement('span');
+        sample.className = 'nick-format-letters';
+        sample.textContent = 'Aa';
+        sample.style.fontWeight = option.value.bold ? 'bold' : 'normal';
+        sample.style.fontStyle = option.value.italic ? 'italic' : 'normal';
+        sample.style.textDecoration = [option.value.underline && 'underline', option.value.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
+        const label = document.createElement('span');
+        label.className = 'nick-format-label';
+        label.textContent = option.label;
+        button.append(sample, label);
+        grid.append(button);
+      }
+      grid.append(editorButton('Limpiar formato', 'nick-clear', () => updateNickFormat({
+        ...plainFormat, fg: '#F472B6', bg: null,
+      })));
+      panel.append(grid);
+      return;
+    }
+    if (state.editorTab === 'fg' || state.editorTab === 'bg') {
+      const isForeground = state.editorTab === 'fg';
+      const title = document.createElement('p');
+      title.className = 'nick-option-title';
+      title.textContent = isForeground ? 'Color de texto' : 'Color de fondo';
+      panel.append(title);
+      if (!isForeground) {
+        const clear = editorButton('Sin fondo', 'nick-clear', () => updateNickFormat({ bg: null }));
+        clear.setAttribute('aria-pressed', String(!!selected && selected.bg === null));
+        panel.append(clear);
+      }
+      const grid = document.createElement('div');
+      grid.className = 'nick-color-grid';
+      for (const color of editorColors) {
+        const button = editorButton('', 'nick-swatch', () => updateNickFormat(isForeground ? { fg: color } : { bg: color }));
+        button.style.backgroundColor = color;
+        button.setAttribute('aria-label', `${isForeground ? 'Texto' : 'Fondo'} ${color}`);
+        button.setAttribute('aria-pressed', String((isForeground ? selected?.fg : selected?.bg)?.toUpperCase() === color));
+        grid.append(button);
+      }
+      panel.append(grid);
+      const hexRow = document.createElement('div');
+      hexRow.className = 'nick-hex';
+      const hex = document.createElement('input');
+      hex.type = 'text';
+      hex.maxLength = 7;
+      hex.placeholder = '#FF00AA';
+      hex.setAttribute('aria-label', 'Color hexadecimal');
+      hex.value = state.editorHex;
+      hex.addEventListener('input', () => { state.editorHex = hex.value; });
+      const apply = editorButton('Aplicar color', '', () => {
+        const color = state.editorHex.trim().toUpperCase();
+        if (!/^#[0-9A-F]{6}$/.test(color)) {
+          ui.nickError.textContent = 'Usa un color hexadecimal como #FF00AA.';
+          return;
+        }
+        updateNickFormat(isForeground ? { fg: color } : { bg: color });
+      });
+      hexRow.append(hex, apply);
+      panel.append(hexRow);
+      return;
+    }
+    if (state.editorTab === 'letters' || state.editorTab === 'symbols') {
+      const letters = state.editorTab === 'letters';
+      const categories = letters ? editorAlphabets : symbolCategories;
+      const current = letters ? state.editorAlphabet : state.editorCategory;
+      const bar = document.createElement('div');
+      bar.className = 'nick-categories';
+      for (const name of Object.keys(categories)) {
+        const button = editorButton(name, '', () => {
+          if (letters) state.editorAlphabet = name;
+          else state.editorCategory = name;
+          renderNickOptions();
+        });
+        button.setAttribute('aria-pressed', String(name === current));
+        if (letters) button.title = categories[name].slice(0, 3).join('');
+        bar.append(button);
+      }
+      panel.append(bar);
+      const grid = document.createElement('div');
+      grid.className = 'nick-symbol-grid';
+      for (const symbol of categories[current]) {
+        const button = editorButton(symbol, 'nick-symbol', () => insertEditorText(symbol));
+        button.setAttribute('aria-label', `Insertar ${symbol}`);
+        grid.append(button);
+      }
+      panel.append(grid);
+      if (letters) {
+        const hint = document.createElement('p');
+        hint.className = 'nick-hint';
+        hint.textContent = 'Los glifos disponibles dependen del dispositivo.';
+        panel.append(hint);
+      }
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'nick-symbol-grid';
+    for (const emoji of editorEmojis) {
+      const button = editorButton(emoji, 'nick-symbol', () => insertEditorText(emoji));
+      button.setAttribute('aria-label', `Insertar ${emoji}`);
+      grid.append(button);
+    }
+    panel.append(grid);
+  }
+
   function renderNickEditor() {
     const segments = state.editorSegments;
     const text = segments.map(item => item.char).join('');
+    const maximum = state.editorKind === 'facade' ? 80 : 32;
+    ui.nickCount.textContent = `${Array.from(text).length}/${maximum} · Toca una letra y elige su color.`;
     ui.nickPreview.replaceChildren();
-    renderNick(ui.nickPreview, text, { version: 1, segments });
+    if (text) renderNick(ui.nickPreview, text, { version: 1, segments });
+    else ui.nickPreview.textContent = state.editorKind === 'facade' ? 'Tu sala' : 'Tu nick';
     ui.nickSegments.replaceChildren();
-    const choices = [{ label: 'Todas', selection: 'all' }, ...segments.map((item, index) => ({ label: item.char, selection: index }))];
-    for (const choice of choices) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = choice.label;
-      button.setAttribute('aria-pressed', String(state.editorSelection === choice.selection));
-      button.addEventListener('click', () => {
-        state.editorSelection = choice.selection;
+    const all = editorButton('Todas', '', () => { state.editorSelection = 'all'; renderNickEditor(); });
+    all.setAttribute('aria-label', 'Seleccionar todas las letras');
+    all.setAttribute('aria-pressed', String(state.editorSelection === 'all'));
+    ui.nickSegments.append(all);
+    segments.forEach((segment, index) => {
+      const button = editorButton('', '', () => {
+        state.editorSelection = index;
+        const position = segments.slice(0, index + 1).reduce((length, item) => length + item.char.length, 0);
+        state.editorCursor = { start: position, end: position };
+        ui.nickText.setSelectionRange(position, position);
         renderNickEditor();
       });
+      button.setAttribute('aria-label', `Seleccionar ${segment.char}, posición ${index + 1}`);
+      button.setAttribute('aria-pressed', String(state.editorSelection === index || state.editorSelection === 'all'));
+      renderNick(button, segment.char, { version: 1, segments: [segment] });
       ui.nickSegments.append(button);
+    });
+    ui.nickTabs.replaceChildren();
+    for (const tab of editorTabs) {
+      const button = editorButton('', '', () => { state.editorTab = tab.id; renderNickEditor(); });
+      button.setAttribute('aria-label', tab.label);
+      button.setAttribute('aria-pressed', String(state.editorTab === tab.id));
+      const icon = document.createElement('span');
+      icon.className = 'nick-tab-icon';
+      icon.textContent = tab.icon;
+      const label = document.createElement('span');
+      label.textContent = tab.label;
+      button.append(icon, label);
+      ui.nickTabs.append(button);
     }
-    const selected = segments[state.editorSelection === 'all' ? 0 : state.editorSelection];
-    if (!selected) return;
-    ui.nickFg.value = selected.fg;
-    ui.nickUseBg.checked = selected.bg !== null;
-    ui.nickBg.value = selected.bg || '#ffffff';
-    ui.nickBg.disabled = !ui.nickUseBg.checked;
-    ui.nickBold.checked = selected.bold;
-    ui.nickItalic.checked = selected.italic;
-    ui.nickUnderline.checked = selected.underline;
-    ui.nickStrike.checked = selected.strike;
+    renderNickOptions();
   }
 
-  function changeNickText() {
+  function changeNickText(nextSelection) {
+    const previousText = state.editorSegments.map(item => item.char).join('');
+    const maximum = state.editorKind === 'facade' ? 80 : 32;
+    if (Array.from(ui.nickText.value).length > maximum || /[\u0000-\u001f\u007f-\u009f]/u.test(ui.nickText.value)) {
+      ui.nickText.value = previousText;
+      ui.nickError.textContent = `Usa hasta ${maximum} caracteres, sin saltos de línea.`;
+      return false;
+    }
     const chars = splitNick(ui.nickText.value);
     const previous = state.editorSegments;
     let start = 0;
@@ -299,14 +465,45 @@
       if (index >= chars.length - end) return previous[previous.length - (chars.length - index)];
       return { char, fg: '#000000', bg: null, bold: false, italic: false, underline: false, strike: false };
     });
-    if (typeof state.editorSelection === 'number' && state.editorSelection >= chars.length) state.editorSelection = 'all';
+    if (!chars.length) state.editorSelection = null;
+    else if (typeof nextSelection === 'number') state.editorSelection = Math.min(nextSelection, chars.length - 1);
+    else if (state.editorSelection === null) state.editorSelection = 0;
+    else if (typeof state.editorSelection === 'number' && state.editorSelection >= chars.length) state.editorSelection = chars.length - 1;
+    ui.nickError.textContent = '';
     renderNickEditor();
+    return true;
   }
 
   function updateNickFormat(format) {
+    if (state.editorSelection === null) {
+      ui.nickError.textContent = 'Selecciona una letra o elige Todas antes de aplicar el formato.';
+      return;
+    }
     state.editorSegments = state.editorSegments.map((item, index) =>
       state.editorSelection === 'all' || state.editorSelection === index ? { ...item, ...format } : item);
+    ui.nickError.textContent = '';
     renderNickEditor();
+  }
+
+  function rememberEditorCursor() {
+    state.editorCursor = { start: ui.nickText.selectionStart ?? 0, end: ui.nickText.selectionEnd ?? 0 };
+  }
+
+  function insertEditorText(value) {
+    const text = ui.nickText.value;
+    const { start, end } = state.editorCursor;
+    const next = text.slice(0, start) + value + text.slice(end);
+    const maximum = state.editorKind === 'facade' ? 80 : 32;
+    if (Array.from(next).length > maximum) {
+      ui.nickError.textContent = `El máximo es ${maximum} caracteres.`;
+      return;
+    }
+    ui.nickText.value = next;
+    if (!changeNickText(splitNick(text.slice(0, start)).length)) return;
+    const position = start + value.length;
+    state.editorCursor = { start: position, end: position };
+    ui.nickText.focus({ preventScroll: true });
+    ui.nickText.setSelectionRange(position, position);
   }
 
   function openNickEditor(kind = 'nick') {
@@ -316,8 +513,16 @@
       : state.profile?.nick_display ?? ui.nick.value;
     const style = kind === 'facade' ? state.selectedRoom?.facade_style_json : state.profile?.nick_style_json ?? state.nickStyle;
     state.editorSegments = editorSegments(nick, style);
-    state.editorSelection = 'all';
+    state.editorSelection = state.editorSegments.length ? 0 : null;
+    state.editorTab = 'fg';
+    state.editorAlphabet = 'Negrita';
+    state.editorCategory = 'Estrellas';
+    state.editorHex = '';
+    state.editorCursor = { start: nick.length, end: nick.length };
     ui.nickEditorTitle.textContent = kind === 'facade' ? 'Pintar fachada' : 'Personaliza tu nick';
+    ui.nickTextLabel.textContent = kind === 'facade' ? 'Nombre de la fachada' : 'Nick';
+    ui.nickSave.textContent = kind === 'facade' ? 'Guardar fachada' : 'Guardar nick';
+    ui.nickExample.hidden = kind === 'facade';
     ui.nickText.value = nick;
     ui.nickError.textContent = '';
     renderNickEditor();
@@ -1773,14 +1978,15 @@
   ui.signOut.addEventListener('click', () => { void signOut(); });
   ui.nickOpen.addEventListener('click', () => openNickEditor());
   ui.nickClose.addEventListener('click', () => ui.nickDialog.close());
-  ui.nickText.addEventListener('input', changeNickText);
-  ui.nickFg.addEventListener('input', () => updateNickFormat({ fg: ui.nickFg.value }));
-  ui.nickUseBg.addEventListener('change', () => updateNickFormat({ bg: ui.nickUseBg.checked ? ui.nickBg.value : null }));
-  ui.nickBg.addEventListener('input', () => updateNickFormat({ bg: ui.nickBg.value }));
-  ui.nickBold.addEventListener('change', () => updateNickFormat({ bold: ui.nickBold.checked }));
-  ui.nickItalic.addEventListener('change', () => updateNickFormat({ italic: ui.nickItalic.checked }));
-  ui.nickUnderline.addEventListener('change', () => updateNickFormat({ underline: ui.nickUnderline.checked }));
-  ui.nickStrike.addEventListener('change', () => updateNickFormat({ strike: ui.nickStrike.checked }));
+  ui.nickText.addEventListener('input', () => { changeNickText(); rememberEditorCursor(); });
+  ui.nickText.addEventListener('select', rememberEditorCursor);
+  ui.nickText.addEventListener('click', rememberEditorCursor);
+  ui.nickText.addEventListener('keyup', rememberEditorCursor);
+  ui.nickExample.addEventListener('click', () => {
+    const example = '★•𝙏𝘰𝘥𝗼𝙋𝘰𝙙𝗲𝗋𝗼𝘀𝙤•★';
+    ui.nickText.value = example;
+    if (changeNickText(0)) state.editorCursor = { start: example.length, end: example.length };
+  });
   ui.nickForm.addEventListener('submit', event => { void saveNick(event); });
   ui.messageForm.addEventListener('submit', sendMessage);
   ui.message.addEventListener('input', updateControls);

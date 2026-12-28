@@ -13,6 +13,10 @@ Los invitados empiezan con el nick en negro y pueden personalizarlo por caracter
 Una cuenta permite conservar el nick y sus formatos, conservar cargos, anclar
 salas y solicitar nuevas salas. Las salas muestran sus fachadas y bienvenidas
 configuradas y pueden buscarse por nombre.
+El editor web incluye las mismas paletas, formatos, alfabetos Unicode, símbolos
+y emojis que Android. `editor-options.js` contiene una copia generada de las
+opciones de `packages/shared/src/editorOptions.ts`, para que la web pueda
+publicarse como sitio independiente.
 
 El enlace de descarga de Android consulta `app_versions` en Supabase al iniciar
 y cada cinco minutos. Para actualizarlo, publica el APK en el repositorio de

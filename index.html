@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
   <script defer src="config.js"></script>
+  <script defer src="editor-options.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -154,24 +155,20 @@
     </details>
     <p id="account-error" class="dialog-error" role="alert"></p>
   </dialog>
-  <dialog id="nick-dialog" class="dialog">
+  <dialog id="nick-dialog" class="dialog nick-dialog">
     <div class="dialog-header"><h2 id="nick-editor-title">Personaliza tu nick</h2><button id="nick-close" type="button" class="dialog-close" aria-label="Cerrar">×</button></div>
     <form id="nick-form" class="dialog-form">
-      <label for="nick-text">Nick</label>
-      <input id="nick-text" autocomplete="off" required>
-      <p class="dialog-help">Selecciona una letra o «Todas» para cambiar su formato.</p>
+      <label>Vista previa</label>
       <div id="nick-preview" class="nick-preview" aria-label="Vista previa del nick"></div>
+      <label for="nick-text" id="nick-text-label">Nick</label>
+      <input id="nick-text" autocomplete="off" autocorrect="off" spellcheck="false" required>
+      <p id="nick-count" class="nick-hint"></p>
       <div id="nick-segments" class="nick-segments" aria-label="Letras del nick"></div>
-      <div class="nick-format">
-        <label>Color de texto <input id="nick-fg" type="color" value="#000000"></label>
-        <label><input id="nick-use-bg" type="checkbox"> Color de fondo <input id="nick-bg" type="color" value="#ffffff"></label>
-        <label><input id="nick-bold" type="checkbox"> Negrita</label>
-        <label><input id="nick-italic" type="checkbox"> Cursiva</label>
-        <label><input id="nick-underline" type="checkbox"> Subrayado</label>
-        <label><input id="nick-strike" type="checkbox"> Tachado</label>
-      </div>
+      <nav id="nick-tabs" class="nick-tabs" aria-label="Herramientas del editor"></nav>
+      <div id="nick-options" class="nick-options"></div>
+      <button id="nick-example" class="nick-example" type="button">Cargar ejemplo</button>
       <p id="nick-error" class="dialog-error" role="alert"></p>
-      <button type="submit">Guardar nick</button>
+      <button id="nick-save" type="submit">Guardar nick</button>
     </form>
   </dialog>
   <dialog id="users-dialog" class="dialog">
