@@ -68,10 +68,11 @@
   const clientSession = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   const ranks = { member: 0, mod: 1, admin: 2, host2: 3, host: 4 };
   const commands = [
+    { name: 'reglas', aliases: [], argument: '', description: 'Muestra las reglas a la sala', minimum: 0 },
     { name: 'comandos', aliases: ['help'], argument: '', description: 'Muestra esta ayuda', minimum: 1 },
     { name: 'mute', aliases: ['muzzle'], argument: '<nick>', description: 'Silencia a un usuario', minimum: 1 },
     { name: 'unmute', aliases: ['unmuzzle'], argument: '<nick>', description: 'Quita el silencio', minimum: 1 },
-    { name: 'kick', aliases: [], argument: '<nick>', description: 'Expulsa por 10 minutos', minimum: 1 },
+    { name: 'kick', aliases: [], argument: '<nick>', description: 'Expulsa de la sala', minimum: 1 },
     { name: 'notice', aliases: ['ann'], argument: '<texto>', description: 'Envía un aviso a la sala', minimum: 1 },
     { name: 'ban', aliases: [], argument: '<nick>', description: 'Bloquea de la sala', minimum: 2 },
     { name: 'unban', aliases: [], argument: '<nick>', description: 'Quita el bloqueo', minimum: 2 },
@@ -176,10 +177,12 @@
     });
     ui.requestRoom.disabled = state.busy || !state.profile;
     ui.requestRoom.title = state.profile ? '' : 'Inicia sesión con una cuenta para solicitar una sala.';
-    const canSend = inRoom && state.connected && !state.busy && !state.commandBusy && !state.member?.is_muted;
-    ui.message.disabled = !canSend;
+    const canType = inRoom && state.connected && !state.busy && !state.commandBusy;
+    const canSend = canType && (!state.member?.is_muted || /^\/reglas$/i.test(ui.message.value.trim()));
+    ui.message.disabled = !canType;
+    ui.message.placeholder = state.member?.is_muted ? 'Silenciado: puedes usar /reglas' : 'Escribe un mensaje…';
     ui.send.disabled = !canSend;
-    ui.emojiOpen.disabled = !canSend;
+    ui.emojiOpen.disabled = !canType || !!state.member?.is_muted;
     if (!canSend) {
       ui.emojiPanel.hidden = true;
       ui.emojiOpen.setAttribute('aria-expanded', 'false');
@@ -416,6 +419,7 @@
 
   function showMessage(message, confirmed) {
     if (!validMessage(message)) return;
+    const follow = ui.messages.scrollHeight - ui.messages.scrollTop - ui.messages.clientHeight <= 40;
     const key = messageKey(message);
     let entry = state.messages.get(key);
     if (!entry) {
@@ -456,23 +460,41 @@
       state.messages.get(oldest).row.remove();
       state.messages.delete(oldest);
     }
-    ui.messages.scrollTop = ui.messages.scrollHeight;
+    if (follow) ui.messages.scrollTop = ui.messages.scrollHeight;
   }
 
   function clearMessages() {
     for (const entry of state.messages.values()) entry.row.remove();
     ui.messages.querySelectorAll('.system-message').forEach(element => element.remove());
+    ui.messages.querySelectorAll('.room-rules').forEach(element => element.remove());
     state.messages.clear();
     ui.empty.hidden = false;
   }
 
   function showSystemMessage(text) {
+    const follow = ui.messages.scrollHeight - ui.messages.scrollTop - ui.messages.clientHeight <= 40;
     const row = document.createElement('div');
     row.className = 'system-message';
     row.textContent = text;
     ui.empty.hidden = true;
     ui.messages.append(row);
-    ui.messages.scrollTop = ui.messages.scrollHeight;
+    if (follow) ui.messages.scrollTop = ui.messages.scrollHeight;
+  }
+
+  function updateRoomRules() {
+    let row = ui.messages.querySelector('.room-rules');
+    const rules = state.selectedRoom?.rules_text || '';
+    if (!rules) { row?.remove(); return; }
+    if (!row) {
+      const follow = ui.messages.scrollHeight - ui.messages.scrollTop - ui.messages.clientHeight <= 40;
+      row = document.createElement('div');
+      row.className = 'room-rules';
+      row.textContent = rules;
+      ui.messages.append(row);
+      if (follow) ui.messages.scrollTop = ui.messages.scrollHeight;
+    }
+    row.textContent = rules;
+    ui.empty.hidden = true;
   }
 
   function availableCommands() {
@@ -1148,7 +1170,7 @@
   }
 
   async function moderateUser(member, action) {
-    const labels = { kick: 'Expulsar 10 min', mute: 'Silenciar', unmute: 'Quitar silencio', ban: 'Bloquear', nick: 'Cambiar nick visible', role: 'Cambiar cargo' };
+    const labels = { kick: 'Expulsar de la sala', mute: 'Silenciar', unmute: 'Quitar silencio', ban: 'Bloquear', nick: 'Cambiar nick visible', role: 'Cambiar cargo' };
     let value = null;
     if (action === 'nick' || action === 'role') {
       value = window.prompt(action === 'nick' ? 'Nuevo nick visible:' : state.member?.role === 'host' ? 'Nuevo cargo: host2, admin, mod o member' : 'Nuevo cargo: admin, mod o member');
@@ -1215,7 +1237,8 @@
       }
       state.selectedRoom = updated.data;
       ui.roomName.textContent = updated.data.name;
-      ui.roomInfo.textContent = [updated.data.welcome_message, updated.data.rules_text].filter(Boolean).join(' · ');
+      ui.roomInfo.textContent = updated.data.welcome_message || 'Bienvenido a la sala.';
+      updateRoomRules();
     } catch (error) { ui.roomSettingsError.textContent = `No se pudo realizar la acción: ${describeError(error)}`; }
   }
 
@@ -1374,6 +1397,7 @@
       try { localStorage.removeItem(historyKey(`room:${state.roomId}`)); }
       catch (error) { notice(`No se pudo limpiar el historial local: ${describeError(error)}`); }
       clearMessages();
+      updateRoomRules();
       if (actor) showSystemMessage(`<${actor}> ${descriptions.clear}`);
       return;
     }
@@ -1401,7 +1425,8 @@
       } else {
         const key = event.action === 'rules' ? 'rules_text' : 'welcome_message';
         state.selectedRoom[key] = event.value;
-        ui.roomInfo.textContent = [state.selectedRoom.welcome_message, state.selectedRoom.rules_text].filter(Boolean).join(' · ');
+        ui.roomInfo.textContent = state.selectedRoom.welcome_message || 'Bienvenido a la sala.';
+        if (event.action === 'rules') updateRoomRules();
       }
     }
     void refreshMember(channel).catch(error => notice(`No se pudo actualizar tu perfil: ${describeError(error)}`));
@@ -1499,9 +1524,10 @@
     state.members = members;
     state.member = member;
     ui.roomName.textContent = room.name;
-    ui.roomInfo.textContent = [room.welcome_message, room.rules_text].filter(Boolean).join(' · ') || 'Bienvenido a la sala.';
+    ui.roomInfo.textContent = room.welcome_message || 'Bienvenido a la sala.';
     clearMessages();
     loadRoomHistory(`room:${room.id}`);
+    updateRoomRules();
     connectRoom(member, room.id);
     connectInbox();
     trackLobbyPresence();
@@ -1662,7 +1688,7 @@
   function sendMessage(event) {
     event.preventDefault();
     const text = ui.message.value.trim();
-    if (!text || !state.connected || !state.channel || state.member?.is_muted) return;
+    if (!text || !state.connected || !state.channel || (state.member?.is_muted && !/^\/reglas$/i.test(text))) return;
     if (text.startsWith('/')) {
       ui.message.value = '';
       updateSuggestions();
@@ -1757,7 +1783,7 @@
   ui.nickStrike.addEventListener('change', () => updateNickFormat({ strike: ui.nickStrike.checked }));
   ui.nickForm.addEventListener('submit', event => { void saveNick(event); });
   ui.messageForm.addEventListener('submit', sendMessage);
-  ui.message.addEventListener('input', updateSuggestions);
+  ui.message.addEventListener('input', updateControls);
   for (const emoji of emojis) {
     const button = document.createElement('button');
     button.type = 'button';
